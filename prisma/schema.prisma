@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Portfolio {
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String             @db.VarChar(255)
+  driftThreshold    Float              @default(0.05) @map("drift_threshold")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  holdings          Holding[]
+  targetAllocations TargetAllocation[]
+
+  @@map("portfolios")
+}
+
+model Holding {
+  id          String    @id @default(uuid()) @db.Uuid
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  token       String    @db.VarChar(100)
+  chain       String    @default("ethereum") @db.VarChar(50)
+  amount      Float     @default(0)
+  valueUsd    Float     @default(0) @map("value_usd")
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, token])
+  @@index([portfolioId])
+  @@map("holdings")
+}
+
+model TargetAllocation {
+  id          String    @id @default(uuid()) @db.Uuid
+  portfolioId String    @map("portfolio_id") @db.Uuid
+  token       String    @db.VarChar(100)
+  percentage  Float
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, token])
+  @@index([portfolioId])
+  @@map("target_allocations")
+}
